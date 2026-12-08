@@ -4,7 +4,7 @@ import streamlit as st
 from login import login
 from dashboard import dashboard, format_rp
 from transaksi import transaksi
-from iuran import iuran_anggota
+from iuran import iuran
 from arisan import arisan
 
 from datetime import date
