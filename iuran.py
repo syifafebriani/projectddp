@@ -1,51 +1,41 @@
 import streamlit as st
 from datetime import date
 
-IURAN = 150000
 
-def format_rp(angka):
-    return f"Rp {int(angka):,}".replace(",", ".")
+def iuran():
+    st.title(":orange[👥 Iuran Anggota]")
 
-
-def iuran_anggota():
-    st.title(":orange[👩 Iuran Anggota]")
-
-    st.write(f"Tarif iuran: **{format_rp(IURAN)}**")
+    # Nominal iuran per anggota
+    nominal_iuran = st.number_input(
+        "Nominal iuran per anggota (Rp)",
+        min_value=0,
+        value=50000,
+        step=5000
+    )
 
     anggota = st.session_state.anggota
+    jumlah_lunas = sum(1 for a in anggota if a["lunas"])
+    jumlah_belum = len(anggota) - jumlah_lunas
 
-    if anggota:
-        jumlah_lunas = sum(a["lunas"] for a in anggota)
+    kol1, kol2 = st.columns(2)
+    kol1.metric("✅ Sudah lunas", f"{jumlah_lunas} orang", border=True)
+    kol2.metric("⏳ Belum lunas", f"{jumlah_belum} orang", border=True)
 
-        st.progress(
-            jumlah_lunas / len(anggota),
-            text="Iuran terkumpul"
-        )
+    st.subheader("📋 Daftar Anggota", divider="orange")
 
-    for i, ibu in enumerate(anggota):
-        with st.container(border=True):
+    for a in anggota:
+        kol_nama, kol_status = st.columns([3, 2])
+        kol_nama.write(a["nama"])
 
-            kol_nama, kol_status, kol_tombol = st.columns([3, 2, 2])
-
-            kol_nama.write(f"**{ibu['nama']}**")
-
-            if ibu["lunas"]:
-                kol_status.success("✅ Lunas")
-
-            else:
-                kol_status.warning("⏳ Belum")
-
-                if kol_tombol.button(
-                    "Tandai Lunas",
-                    key=f"lunas_{i}"
-                ):
-                    st.session_state.anggota[i]["lunas"] = True
-
-                    st.session_state.transaksi.append({
-                        "tanggal": str(date.today()),
-                        "jenis": "Pemasukan",
-                        "keterangan": f"Iuran {ibu['nama']}",
-                        "nominal": IURAN
-                    })
-
-                    st.rerun()
+        if a["lunas"]:
+            kol_status.success("Lunas")
+        elif kol_status.button("Tandai lunas", key=f"lunas_{a['nama']}"):
+            a["lunas"] = True
+            # Catat otomatis sebagai pemasukan kas
+            st.session_state.transaksi.append({
+                "tanggal": str(date.today()),
+                "jenis": "Pemasukan",
+                "keterangan": f"Iuran {a['nama']}",
+                "nominal": nominal_iuran
+            })
+            st.rerun()
