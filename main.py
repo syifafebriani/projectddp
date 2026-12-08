@@ -1,26 +1,16 @@
 import streamlit as st
 
-# IMPORT 5 MODUL
-from login import login
-from dashboard import dashboard, format_rp
-from transaksi import transaksi
-from iuran import iuran
-from arisan import arisan
+# Harus menjadi perintah Streamlit pertama pada aplikasi.
+st.set_page_config(page_title="KasIbu Sederhana", page_icon="💰", layout="centered")
 
-from datetime import date
+from modul_login import login
+from modul_dashboard import dashboard, format_rp
+from modul_transaksi import transaksi
+from modul_iuran import iuran_anggota
+from modul_arisan import arisan
 
-# ------------------------------------------------
-# PENGATURAN HALAMAN
-# ------------------------------------------------
-st.set_page_config(
-    page_title="KasIbu Sederhana",
-    page_icon="💰",
-    layout="centered"
-)
 
-# ------------------------------------------------
-# DATA AWAL
-# ------------------------------------------------
+# Inisialisasi data aplikasi.
 if "anggota" not in st.session_state:
     st.session_state.anggota = [
         {"nama": "Ibu Siti", "lunas": True, "menang": False},
@@ -36,79 +26,58 @@ if "transaksi" not in st.session_state:
             "tanggal": "2026-11-01",
             "jenis": "Pemasukan",
             "keterangan": "Saldo bulan lalu",
-            "nominal": 1500000
+            "nominal": 1_500_000,
         },
         {
             "tanggal": "2026-11-08",
             "jenis": "Pengeluaran",
             "keterangan": "Snack rapat PKK",
-            "nominal": 95000
+            "nominal": 95_000,
         },
     ]
 
 if "pemenang" not in st.session_state:
     st.session_state.pemenang = None
 
-# ------------------------------------------------
-# LOGIN
-# ------------------------------------------------
+
+# Tampilkan halaman login sebelum membuka menu utama.
 if not login():
     st.stop()
 
-# ------------------------------------------------
-# HITUNG SALDO
-# ------------------------------------------------
+
+# Hitung saldo untuk sidebar.
 total_masuk = sum(
-    t["nominal"]
-    for t in st.session_state.transaksi
-    if t["jenis"] == "Pemasukan"
+    item["nominal"]
+    for item in st.session_state.transaksi
+    if item["jenis"] == "Pemasukan"
 )
-
 total_keluar = sum(
-    t["nominal"]
-    for t in st.session_state.transaksi
-    if t["jenis"] == "Pengeluaran"
+    item["nominal"]
+    for item in st.session_state.transaksi
+    if item["jenis"] == "Pengeluaran"
 )
-
 saldo = total_masuk - total_keluar
 
-# ------------------------------------------------
-# SIDEBAR
-# ------------------------------------------------
-st.sidebar.title("💰 KasIbu")
-st.sidebar.write(f"Halo, **{st.session_state.user}** 👋")
 
+st.sidebar.title("KasIbu")
+st.sidebar.write(f"Halo, **{st.session_state.get('user', 'Pengguna')}**")
 menu = st.sidebar.radio(
     "Pilih Halaman:",
-    [
-        "Dashboard",
-        "Catat Transaksi",
-        "Iuran Anggota",
-        "Arisan"
-    ]
+    ["Dashboard", "Catat Transaksi", "Iuran Anggota", "Arisan"],
 )
+st.sidebar.metric("Saldo Kas", format_rp(saldo), border=True)
 
-st.sidebar.metric(
-    "Saldo Kas",
-    format_rp(saldo),
-    border=True
-)
-
-if st.sidebar.button("🚪 Logout", use_container_width=True):
+if st.sidebar.button("Logout", use_container_width=True):
     st.session_state.login = False
+    st.session_state.pop("user", None)
     st.rerun()
 
-# ------------------------------------------------
-# PEMANGGILAN MODUL
-# ------------------------------------------------
+
 if menu == "Dashboard":
     dashboard(st.session_state.transaksi)
-
 elif menu == "Catat Transaksi":
     transaksi()
-
 elif menu == "Iuran Anggota":
-    iuran()
-
+    iuran_anggota()
 elif menu == "Arisan":
     arisan()
